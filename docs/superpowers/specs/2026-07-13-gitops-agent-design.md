@@ -67,6 +67,18 @@ explain its intent before issuing mutating calls, but the gate does not rely
 on the model complying — it is enforced in code regardless of what the model
 decides to do.
 
+**Known limitation, accepted as-is:** the `shell_exec` regex only recognizes
+common kubectl-style verbs and `git push`. It does not catch every mutating
+command a shell can run — notably `helm install/upgrade/uninstall/rollback`,
+`argocd app sync`, and generic destructive shell (`rm -rf`, `git reset
+--hard`, etc.) all run ungated. This was flagged during implementation
+review; the decision was to document it as best-effort defense-in-depth
+rather than widen the regex, since no regex over free-form shell text can be
+exhaustive. The system prompt (`gitops_agent/agent.py`) tells the model this
+explicitly and instructs it to treat any mutating/destructive command as
+needing confirmation regardless of whether the code-level gate would catch
+it.
+
 ## Configuration
 
 No project config file. The agent uses whatever kubeconfig context is

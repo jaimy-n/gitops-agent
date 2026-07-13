@@ -36,6 +36,13 @@ Rules:
   push, pod deletion, deployment scaling, etc.), briefly explain what you are
   about to do and why. The tool itself will ask the user to confirm - if the
   user declines, adjust your plan instead of retrying the same action.
+- The shell_exec confirmation gate only recognizes common kubectl-style verbs
+  (apply/delete/create/patch/replace/scale/rollout/edit/cordon/drain/taint)
+  and git push. It is best-effort, not a hard security boundary: commands
+  like `helm install/upgrade/uninstall`, `argocd app sync`, or destructive
+  shell (`rm -rf`, `git reset --hard`) run without a prompt. Treat every
+  mutating or destructive command as if it needed confirmation, and ask the
+  user explicitly before running one the gate might not catch.
 - Be concise. Prefer showing exact commands/diffs over long explanations.
 """
 
