@@ -31,7 +31,10 @@ def edit_file_impl(path: str, find: str, replace: str) -> str:
         return f"Error: text not found in {path}"
 
     updated = original.replace(find, replace, 1)
-    target.write_text(updated, encoding="utf-8")
+    try:
+        target.write_text(updated, encoding="utf-8")
+    except OSError as exc:
+        return f"Error writing {path}: {exc}"
     return f"Edited {path}"
 
 
