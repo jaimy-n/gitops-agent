@@ -5,73 +5,100 @@ from gitops_agent.safety import confirm, is_mutating_git_action
 
 
 def git_status_impl(repo_path: str) -> str:
-    repo = git.Repo(repo_path)
-    lines = []
-    for item in repo.index.diff(None):
-        lines.append(f"modified: {item.a_path}")
-    for item in repo.index.diff("HEAD"):
-        lines.append(f"staged: {item.a_path}")
-    for path in repo.untracked_files:
-        lines.append(f"untracked: {path}")
-    return "\n".join(lines) if lines else "clean"
+    try:
+        repo = git.Repo(repo_path)
+        lines = []
+        for item in repo.index.diff(None):
+            lines.append(f"modified: {item.a_path}")
+        for item in repo.index.diff("HEAD"):
+            lines.append(f"staged: {item.a_path}")
+        for path in repo.untracked_files:
+            lines.append(f"untracked: {path}")
+        return "\n".join(lines) if lines else "clean"
+    except git.GitError as exc:
+        return f"Error running git status: {exc}"
 
 
 def git_diff_impl(repo_path: str, staged: bool = False) -> str:
-    repo = git.Repo(repo_path)
-    if staged:
-        return repo.git.diff("--cached")
-    return repo.git.diff()
+    try:
+        repo = git.Repo(repo_path)
+        if staged:
+            return repo.git.diff("--cached")
+        return repo.git.diff()
+    except git.GitError as exc:
+        return f"Error running git diff: {exc}"
 
 
 def git_add_impl(repo_path: str, paths: str) -> str:
-    repo = git.Repo(repo_path)
-    path_list = paths.split()
-    repo.index.add(path_list)
-    return f"Staged: {', '.join(path_list)}"
+    try:
+        repo = git.Repo(repo_path)
+        path_list = paths.split()
+        repo.index.add(path_list)
+        return f"Staged: {', '.join(path_list)}"
+    except git.GitError as exc:
+        return f"Error running git add: {exc}"
 
 
 def git_commit_impl(repo_path: str, message: str) -> str:
-    repo = git.Repo(repo_path)
-    commit = repo.index.commit(message)
-    return f"Committed {commit.hexsha[:7]}: {message}"
+    try:
+        repo = git.Repo(repo_path)
+        commit = repo.index.commit(message)
+        return f"Committed {commit.hexsha[:7]}: {message}"
+    except git.GitError as exc:
+        return f"Error running git commit: {exc}"
 
 
 def git_branch_impl(repo_path: str, name: str = "") -> str:
-    repo = git.Repo(repo_path)
-    if name:
-        repo.create_head(name)
-        return f"Created branch {name}"
-    return "\n".join(head.name for head in repo.heads)
+    try:
+        repo = git.Repo(repo_path)
+        if name:
+            repo.create_head(name)
+            return f"Created branch {name}"
+        return "\n".join(head.name for head in repo.heads)
+    except git.GitError as exc:
+        return f"Error running git branch: {exc}"
 
 
 def git_checkout_impl(repo_path: str, ref: str) -> str:
-    repo = git.Repo(repo_path)
-    repo.git.checkout(ref)
-    return f"Checked out {ref}"
+    try:
+        repo = git.Repo(repo_path)
+        repo.git.checkout(ref)
+        return f"Checked out {ref}"
+    except git.GitError as exc:
+        return f"Error running git checkout: {exc}"
 
 
 def git_push_impl(repo_path: str, remote: str = "origin", branch: str = "") -> str:
     if is_mutating_git_action("push") and not confirm(f"git push to remote '{remote}'"):
         return "User declined: git push not executed."
-    repo = git.Repo(repo_path)
-    remote_obj = repo.remote(remote)
-    branch_name = branch or repo.active_branch.name
-    push_info = remote_obj.push(branch_name)
-    return "\n".join(info.summary for info in push_info) or f"Pushed {branch_name} to {remote}"
+    try:
+        repo = git.Repo(repo_path)
+        remote_obj = repo.remote(remote)
+        branch_name = branch or repo.active_branch.name
+        push_info = remote_obj.push(branch_name)
+        return "\n".join(info.summary for info in push_info) or f"Pushed {branch_name} to {remote}"
+    except git.GitError as exc:
+        return f"Error running git push: {exc}"
 
 
 def git_pull_impl(repo_path: str, remote: str = "origin", branch: str = "") -> str:
-    repo = git.Repo(repo_path)
-    remote_obj = repo.remote(remote)
-    branch_name = branch or repo.active_branch.name
-    remote_obj.pull(branch_name)
-    return f"Pulled {branch_name} from {remote}"
+    try:
+        repo = git.Repo(repo_path)
+        remote_obj = repo.remote(remote)
+        branch_name = branch or repo.active_branch.name
+        remote_obj.pull(branch_name)
+        return f"Pulled {branch_name} from {remote}"
+    except git.GitError as exc:
+        return f"Error running git pull: {exc}"
 
 
 def git_log_impl(repo_path: str, max_count: int = 10) -> str:
-    repo = git.Repo(repo_path)
-    commits = list(repo.iter_commits(max_count=max_count))
-    return "\n".join(f"{c.hexsha[:7]} {c.summary}" for c in commits)
+    try:
+        repo = git.Repo(repo_path)
+        commits = list(repo.iter_commits(max_count=max_count))
+        return "\n".join(f"{c.hexsha[:7]} {c.summary}" for c in commits)
+    except git.GitError as exc:
+        return f"Error running git log: {exc}"
 
 
 @function_tool

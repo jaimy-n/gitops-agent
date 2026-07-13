@@ -93,6 +93,21 @@ def test_git_push_succeeds_to_local_bare_remote(tmp_path, repo, monkeypatch):
     assert remote_repo.head.commit.hexsha == r.head.commit.hexsha
 
 
+def test_git_status_on_non_repo_returns_error_string(tmp_path):
+    not_a_repo = tmp_path / "not_a_repo"
+    not_a_repo.mkdir()
+
+    result = git_ops.git_status_impl(str(not_a_repo))
+
+    assert result.startswith("Error")
+
+
+def test_git_checkout_nonexistent_ref_returns_error_string(repo):
+    result = git_ops.git_checkout_impl(str(repo), "this-branch-does-not-exist")
+
+    assert result.startswith("Error")
+
+
 def test_git_pull_fetches_remote_changes(tmp_path, repo, monkeypatch):
     monkeypatch.setattr(git_ops, "confirm", lambda _msg: True)
     remote_path = tmp_path / "remote.git"
