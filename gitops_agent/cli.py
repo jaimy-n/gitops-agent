@@ -19,7 +19,11 @@ def repl(agent, session, input_fn=input, output_fn=print, run_fn=Runner.run_sync
         if user_input.lower() in EXIT_COMMANDS:
             return
 
-        result = run_fn(agent, user_input, session=session)
+        try:
+            result = run_fn(agent, user_input, session=session)
+        except Exception as exc:
+            output_fn(f"Error: {exc}")
+            continue
         output_fn(result.final_output)
 
 
